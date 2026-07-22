@@ -1456,7 +1456,12 @@ class TerminalMenu:
     def _clear_menu(self) -> None:
         # pylint: disable=unsubscriptable-object
         assert self._codename_to_terminal_code is not None
-        assert self._previous_displayed_menu_height is not None
+        if self._previous_displayed_menu_height is None:
+            # `_clear_menu` is always called from the `finally` block in `show`, even when the menu was never
+            # painted (for example if `_paint_menu` raised before it could assign `_previous_displayed_menu_height`
+            # or if an error occurred before the first paint). In that case there is nothing to clear, so return
+            # early instead of raising an `AssertionError` that would mask the original exception.
+            return
         assert self._tty_out is not None
         if self._clear_menu_on_exit:
             if self._title_lines:
